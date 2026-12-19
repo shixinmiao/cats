@@ -1,0 +1,169 @@
+/* 背景钉住一屏；文字在蒙版里随滚动上移：
+   上缘从上往下淡出，下缘从下往上淡入。 */
+
+.manifestos.reel {
+  background: var(--cream);
+  height: calc(100svh + var(--steps, 2) * 80vh);
+  position: relative;
+}
+
+.reel__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--cream);
+  overflow: hidden;
+  padding-top: var(--nav-h);
+  box-sizing: border-box;
+}
+
+.reel__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 760px);
+  gap: 28px;
+  align-items: center;
+  justify-content: center;
+  width: min(920px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.reel__spine {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.reel__tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  color: var(--mist);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  min-height: 44px;
+}
+.reel__tick i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--mist);
+  background: transparent;
+  transition: background var(--dur-fast), border-color var(--dur-fast),
+    transform var(--dur-fast);
+}
+.reel__tick.is-active {
+  color: var(--blue);
+}
+.reel__tick.is-active i {
+  background: var(--gold);
+  border-color: var(--blue);
+  transform: scale(1.2);
+}
+
+/* 可视窗：上下缘渐隐，文字从窗口里滚过 */
+.reel__window {
+  height: var(--reel-h, 52vh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.reel__track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  will-change: transform;
+}
+
+.reel__panel {
+  height: var(--reel-h, 52vh);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 12px 8px 12px 28px;
+  border-left: 2px solid rgba(231, 189, 66, 0.7);
+}
+
+.reel__num {
+  letter-spacing: 0.18em;
+  font-size: 13px;
+  color: var(--blue-soft);
+  margin-bottom: 14px;
+  font-weight: 600;
+  display: block;
+}
+.reel__claim {
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.45;
+  color: var(--blue);
+  margin: 0 0 18px;
+  font-weight: 700;
+}
+.reel__note {
+  color: var(--blue-soft);
+  font-size: 16px;
+  line-height: 1.8;
+  max-width: 34em;
+  margin: 0 0 14px;
+}
+.reel__media {
+  font-size: 13px;
+  color: var(--blue-soft);
+  opacity: 0.75;
+  margin: 0;
+}
+
+/* 弱动效：三条纵向平铺，不钉住 */
+.reel--static {
+  height: auto;
+  padding: 72px 0 88px;
+}
+.reel__static {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+.reel__static li {
+  border-left: 2px solid rgba(231, 189, 66, 0.7);
+  padding-left: 28px;
+}
+
+@media (max-width: 767px) {
+  .reel__row {
+    width: calc(100% - 32px);
+    gap: 12px;
+  }
+  .reel__spine b {
+    display: none;
+  }
+  .reel__panel {
+    padding-left: 16px;
+  }
+  .manifestos.reel {
+    --reel-h: 58vh;
+  }
+}

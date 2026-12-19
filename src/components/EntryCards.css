@@ -1,0 +1,125 @@
+.entries {
+  background: var(--cream);
+  color: var(--blue);
+  padding: 80px 0 96px;
+}
+
+.entries__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  align-items: start;
+}
+/* 错落排布，像一叠摊开的档案袋 */
+.entries__grid .folder:nth-child(2) {
+  margin-top: 46px;
+}
+.entries__grid .folder:nth-child(3) {
+  margin-top: 22px;
+}
+
+/* ---------- 档案袋 ----------
+   轮廓按参考卡实测：圆角 ≈ 卡片宽度的 2.02%，
+   舌片在右下，高 ≈ 9.6% 宽，斜切从 44.4% 收到 54.5%。 */
+.folder {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: transform var(--dur-fast) var(--ease),
+    filter var(--dur-fast) var(--ease);
+}
+.folder__body {
+  position: relative;
+  z-index: 1;
+  background: #FFFAE9;
+  border-radius: 2.02cqw;
+  padding: 26px 26px 24px;
+}
+@supports (clip-path: shape(from 0 0, line to 0 0)) {
+  .folder__body {
+    border-radius: 0;
+    padding-bottom: calc(24px + 9.6cqw);
+    clip-path: shape(
+      from 2.02cqw 0,
+      hline to calc(100% - 2.02cqw),
+      curve to 100% 2.02cqw with calc(100% - 0.9cqw) 0 / 100% 0.9cqw,
+      vline to calc(100% - 2.02cqw),
+      curve to calc(100% - 2.02cqw) 100% with 100% calc(100% - 0.9cqw) / calc(100% - 0.9cqw) 100%,
+      hline to 54.5%,
+      curve to 44.4% calc(100% - 9.6cqw) with 50.55% calc(100% - 0.2cqw) / 47.44% calc(100% - 8.8cqw),
+      hline to 2.02cqw,
+      curve to 0 calc(100% - 11.62cqw) with 0.9cqw calc(100% - 9.6cqw) / 0 calc(100% - 10.5cqw),
+      vline to 2.02cqw,
+      curve to 2.02cqw 0 with 0 0.9cqw / 0.9cqw 0,
+      close
+    );
+  }
+}
+.folder:hover {
+  transform: translateY(-6px);
+  filter: drop-shadow(0 22px 36px rgba(39, 56, 127, 0.14));
+}
+
+.folder__num {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-soft);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.folder__sq {
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  display: inline-block;
+}
+
+.folder__name {
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 800;
+  color: var(--blue);
+  margin: 0 0 6px;
+  letter-spacing: 0.01em;
+}
+.folder__sub {
+  color: var(--blue-soft);
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+
+/* 预览窗 */
+.folder__window {
+  position: relative;
+  background: var(--cream-soft);
+  aspect-ratio: 26 / 15;
+  overflow: hidden;
+}
+.motion-loop {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 767px) {
+  .entries__grid {
+    grid-template-columns: 1fr;
+    gap: 42px;
+  }
+  .entries__grid .folder:nth-child(2),
+  .entries__grid .folder:nth-child(3) {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folder,
+  .folder__body {
+    transition: none !important;
+  }
+}

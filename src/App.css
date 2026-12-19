@@ -1,0 +1,20 @@
+.placeholder {
+  min-height: 56vh;
+  display: flex;
+  align-items: center;
+  padding: 88px 0;
+  background: var(--cream);
+  border-top: 1px dashed rgba(39, 56, 127, 0.18);
+}
+.placeholder:nth-of-type(even) {
+  background: var(--cream-soft);
+}
+.placeholder h2 {
+  font-size: clamp(26px, 4vw, 44px);
+  margin-bottom: 14px;
+  color: var(--blue);
+  font-weight: 800;
+}
+.placeholder p {
+  color: var(--blue-soft);
+}

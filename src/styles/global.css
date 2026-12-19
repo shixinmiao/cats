@@ -1,0 +1,173 @@
+/* ============================================================
+   CATS · 全局视觉系统（梦境奶油风）
+   参考 Sleep Well Creatives：奶油米底 + 宝蓝，点缀星黄与柔橄榄。
+   字体：英文 Alexandria，中文 微软雅黑（同一字体栈自动按字形回退）。
+   ============================================================ */
+
+:root {
+  /* 色板 —— 明亮梦境，不使用暗黑色调 */
+  --cream: #f6eac5; /* 奶油主背景 */
+  --cream-soft: #faf1d6; /* 次背景 */
+  --cream-card: #fffbf0; /* 卡片 */
+  --blue: #27387f; /* 宝蓝 主色 / 正文 */
+  --blue-deep: #1b2a63; /* 深宝蓝 强调 */
+  --blue-soft: #5b6aa6; /* 次级文字 */
+  --gold: #e7bd42; /* 星黄 强调点（占比极小） */
+  --sage: #7f8b5e; /* 柔橄榄 次强调 */
+  --mist: #aab2d8; /* 雾蓝 线条 / 柔光 */
+  --rose: #e9a98c; /* 暖玫瑰 柔颊 */
+
+  --text: var(--blue);
+  --text-soft: var(--blue-soft);
+  --bg: var(--cream);
+
+  /* 字体栈：Alexandria 命中英文，微软雅黑命中中文 */
+  --font: 'Alexandria', 'Microsoft YaHei', '微软雅黑', 'PingFang SC',
+    'Hiragino Sans GB', 'Segoe UI', sans-serif;
+
+  --maxw: 1200px;
+  --pad-mobile: 22px;
+  --nav-h: 68px;
+
+  --dur-fast: 220ms;
+  --dur-slow: 640ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--nav-h);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font);
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 0;
+  color: var(--blue);
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+/* 英文装饰字（Alexandria）工具类 */
+.en {
+  font-family: 'Alexandria', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* 中英对照：中文在上，英文在下。英文不另起一套字号体系，只在标题下收成一行说明。 */
+/* ---------- 布局容器 ---------- */
+.container {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 0 var(--pad-mobile);
+  }
+}
+
+/* ---------- 可访问性：跳到正文 ---------- */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  background: var(--blue);
+  color: var(--cream);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+}
+
+/* ---------- 可见焦点 ---------- */
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- 读屏专用 ---------- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+section {
+  position: relative;
+}
+
+/* 来源入口 〔Rxx〕 */
+.src-ref {
+  font-size: 0.82em;
+  color: var(--blue-soft);
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+  white-space: nowrap;
+  transition: color var(--dur-fast);
+}
+.src-ref:hover {
+  color: var(--blue);
+}
+
+/* ---------- 弱动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

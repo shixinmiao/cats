@@ -1,0 +1,24 @@
+{
+  "name": "cats-observation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CATS · 猫咪人类观察档案 — 滚动式单页交互网站",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "open-bot-avatar": "^0.5.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
