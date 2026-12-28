@@ -12,3 +12,9 @@ export function joinBi(parts: Bi[], sep: Bi): Bi {
     en: parts.map((p) => p.en).join(sep.en),
   }
 }
+
+export function fillBi(text: Bi, vars: Record<string, string | number>): Bi {
+  const apply = (value: string) =>
+    value.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''))
+  return { zh: apply(text.zh), en: apply(text.en) }
+}

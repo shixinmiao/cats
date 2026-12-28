@@ -20,7 +20,26 @@
   box-sizing: border-box;
 }
 
+.reel__gallery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reel__print {
+  position: absolute;
+  display: block;
+  object-fit: cover;
+  opacity: 0;
+  background: var(--cream-card);
+  box-shadow: 0 10px 24px rgba(39, 56, 127, 0.14);
+}
+
 .reel__row {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 760px);
   gap: 28px;
@@ -135,8 +154,20 @@
 
 /* 弱动效：三条纵向平铺，不钉住 */
 .reel--static {
+  position: relative;
   height: auto;
   padding: 72px 0 88px;
+  overflow: hidden;
+}
+.reel__gallery--static {
+  z-index: 0;
+}
+.reel__gallery--static .reel__print {
+  opacity: 0.92;
+}
+.reel--static .container {
+  position: relative;
+  z-index: 1;
 }
 .reel__static {
   list-style: none;

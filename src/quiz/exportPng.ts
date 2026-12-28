@@ -167,6 +167,22 @@ export async function renderObservationPng(result: QuizResult, lang: Lang): Prom
   y = Math.max(y + 36, 220)
   y = drawBi(
     ctx,
+    {
+      zh: ui.levelLabel.zh.replace('{level}', result.level.id.replace('l', '')),
+      en: ui.levelLabel.en.replace('{level}', result.level.id.replace('l', '')),
+    },
+    PAD,
+    y,
+    W - PAD * 2,
+    '400 24px "Microsoft YaHei", "PingFang SC", sans-serif',
+    '400 22px Alexandria, "Segoe UI", sans-serif',
+    28,
+    28,
+    lang,
+  )
+  y += 12
+  y = drawBi(
+    ctx,
     result.level.name,
     PAD,
     y,

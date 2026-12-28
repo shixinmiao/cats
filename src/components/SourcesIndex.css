@@ -13,6 +13,7 @@
 }
 .sources__title { font-size: clamp(30px, 5vw, 56px); font-weight: 800; margin: 0 0 12px; }
 .sources__lead { max-width: 40em; color: var(--blue-soft); }
+.sources__group { margin: 28px 0 0; font-size: 18px; }
 .sources__list { list-style: none; margin: 28px 0; padding: 0; display: grid; gap: 18px; }
 .sources__list li {
   padding-top: 14px;

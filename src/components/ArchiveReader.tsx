@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  archiveGroupMap,
   archiveGroups,
-  archiveIntro,
   archiveMap,
   bowlSteps,
   cityNodes,
@@ -9,41 +9,35 @@ import {
   folklorePages,
   skullRows,
   type ArchiveFile,
+  type ArchiveGroup,
 } from '../data/archives'
 import { copy } from '../copy'
-import { catDefinition } from '../data/catAvatar'
 import { useLocale } from '../i18n/locale'
 import { ui } from '../i18n/ui'
 import { useSound } from '../context/SoundContext'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { Bi } from './Bi'
+import { LabCat } from './LabCat'
+import { PurrVoiceprint } from './PurrVoiceprint'
 import './ArchiveReader.css'
-
-function useNarrow(max: number): boolean {
-  const [narrow, setNarrow] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(`(max-width: ${max}px)`).matches : false,
-  )
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${max}px)`)
-    const on = () => setNarrow(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [max])
-  return narrow
-}
 
 export function ArchiveReader() {
   const { t } = useLocale()
-  const narrow = useNarrow(767)
+  const [groupId, setGroupId] = useState<ArchiveGroup['id']>('bio')
   const [activeId, setActiveId] = useState('purr')
   const { stop } = useSound()
+  const group = archiveGroupMap[groupId]
+  const file = archiveMap[activeId]
 
   useEffect(() => {
     stop()
     return () => stop()
   }, [activeId, stop])
 
-  const file = archiveMap[activeId]
+  const pickGroup = (next: ArchiveGroup) => {
+    setGroupId(next.id)
+    setActiveId(next.fileIds[0])
+  }
 
   return (
     <section id="archive" className="arch" aria-label={t(ui.archiveLabel)}>
@@ -52,192 +46,281 @@ export function ArchiveReader() {
         <h2 className="arch__title">
           <Bi text={ui.archiveTitle} tone="display" align="center" />
         </h2>
-        <p className="arch__intro">
-          <Bi text={archiveIntro} align="center" />
-        </p>
       </div>
 
-      {narrow ? (
-        <div className="container arch__acc">
-          {archiveGroups.map((g) => (
-            <div key={g.id} className="arch__group">
-              <h3 className="arch__group-title">
-                <Bi text={g.label} tone="compact" row />
-              </h3>
-              {g.fileIds.map((id) => {
-                const item = archiveMap[id]
-                const open = activeId === id
-                return (
-                  <div key={id} className="arch__item">
-                    <button
-                      type="button"
-                      className="arch__acc-btn"
-                      aria-expanded={open}
-                      onClick={() => setActiveId(open ? id : id)}
-                    >
-                      <Bi text={item.title} tone="compact" />
-                    </button>
-                    {open && <Exhibit file={item} />}
-                  </div>
-                )
-              })}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="container arch__grid">
-          <nav className="arch__nav" aria-label={t(ui.archiveIndex)}>
-            {archiveGroups.map((g) => (
-              <div key={g.id} className="arch__group">
-                <h3 className="arch__group-title">
-                  <Bi text={g.label} tone="compact" row />
-                </h3>
-                {g.fileIds.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`arch__nav-btn${activeId === id ? ' is-on' : ''}`}
-                    aria-current={activeId === id ? 'true' : undefined}
-                    onClick={() => setActiveId(id)}
-                  >
-                    <Bi text={archiveMap[id].title} tone="compact" />
-                  </button>
-                ))}
-              </div>
-            ))}
-          </nav>
-          <Exhibit file={file} />
-        </div>
-      )}
+      <div className="container">
+        <CatStage groupId={groupId} onPick={pickGroup} />
+        <TalkStage group={group} file={file} onAsk={(id) => setActiveId(id)} />
+      </div>
     </section>
   )
 }
 
-function Exhibit({ file }: { file: ArchiveFile }) {
+function CatStage({
+  groupId,
+  onPick,
+}: {
+  groupId: ArchiveGroup['id']
+  onPick: (next: ArchiveGroup) => void
+}) {
+  const { t } = useLocale()
+  const reduced = useReducedMotion()
+  const refs = useRef(new Map<string, HTMLButtonElement>())
+  const prev = useRef(new Map<string, DOMRect>())
+
+  const pick = (item: ArchiveGroup) => {
+    refs.current.forEach((el, id) => prev.current.set(id, el.getBoundingClientRect()))
+    onPick(item)
+  }
+
+  useLayoutEffect(() => {
+    if (reduced || prev.current.size === 0) {
+      prev.current.clear()
+      return
+    }
+    const moves: { el: HTMLButtonElement; dx: number; dy: number; sx: number; sy: number }[] = []
+    refs.current.forEach((el, id) => {
+      const first = prev.current.get(id)
+      if (!first) return
+      const last = el.getBoundingClientRect()
+      moves.push({
+        el,
+        dx: first.left - last.left,
+        dy: first.top - last.top,
+        sx: first.width / Math.max(last.width, 1),
+        sy: first.height / Math.max(last.height, 1),
+      })
+    })
+    prev.current.clear()
+    moves.forEach(({ el, dx, dy, sx, sy }) => {
+      el.style.transition = 'none'
+      el.style.transformOrigin = '0 0'
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
+    })
+    const frame = window.requestAnimationFrame(() => {
+      moves.forEach(({ el }) => {
+        el.style.transition = 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+        el.style.transform = ''
+      })
+    })
+    const clear = (event: TransitionEvent) => {
+      const el = event.currentTarget as HTMLButtonElement
+      el.style.transition = ''
+      el.style.transformOrigin = ''
+    }
+    moves.forEach(({ el }) => el.addEventListener('transitionend', clear, { once: true }))
+    return () => {
+      window.cancelAnimationFrame(frame)
+      moves.forEach(({ el }) => el.removeEventListener('transitionend', clear))
+    }
+  }, [groupId, reduced])
+
   return (
-    <article className="arch-file" key={file.id}>
-      <h3 className="arch-file__title">
-        <Bi text={file.title} tone="display" />
-      </h3>
-      <div className="arch-file__stage">
-        {file.kind === 'purr' && <PurrExhibit />}
-        {file.kind === 'skull' && <SkullExhibit />}
-        {file.kind === 'blink' && <BlinkExhibit />}
-        {file.kind === 'flip' && <FlipExhibit />}
-        {file.kind === 'folklore' && <FolkloreExhibit />}
-        {file.kind === 'network' && <NetworkExhibit />}
+    <div className="arch__stage">
+      <div className="arch__cats" role="tablist" aria-label={t(ui.archiveIndex)}>
+        {archiveGroups.map((item) => {
+          const on = item.id === groupId
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                if (el) refs.current.set(item.id, el)
+                else refs.current.delete(item.id)
+              }}
+              type="button"
+              role="tab"
+              className={`arch__cat${on ? ' is-on' : ''}`}
+              aria-selected={on}
+              aria-label={t(item.label)}
+              onClick={() => pick(item)}
+            >
+              <LabCat
+                id={item.cat}
+                follow={on}
+                decorative={!on}
+                label={on ? t(item.label) : undefined}
+              />
+              <span className="arch__cat-unit">
+                <Bi text={item.label} tone="compact" align="center" />
+              </span>
+            </button>
+          )
+        })}
       </div>
-      <p className="arch-file__obs">
-        <Bi text={file.observation} rich />
-      </p>
-      <p className="arch-file__cat">
-        <span className="cat-tag">
-          <Bi text={ui.catNote} tone="compact" row />
-        </span>
-        <Bi text={file.catNote} />
-      </p>
-      <p className="arch-file__src">
-        <Bi text={ui.sources} tone="compact" row />
-        {file.sources.map((id) => (
-          <a key={id} href={`#source-${id}`}>
-            {id}
-          </a>
-        ))}
-      </p>
-    </article>
+    </div>
   )
 }
 
-const WAVE =
-  'M0 40 Q15 18 30 40 T60 40 T90 40 T120 40 T150 40 T180 40 T210 40 T240 40 T270 40 T300 40 T330 40 T360 40 T390 40 T420 40 T450 40 T480 40'
+function TalkStage({
+  group,
+  file,
+  onAsk,
+}: {
+  group: ArchiveGroup
+  file: ArchiveFile
+  onAsk: (id: string) => void
+}) {
+  const others = group.fileIds.filter((id) => id !== file.id)
+  return (
+    <div className="talk">
+      <article className="talk__bubble" key={file.id}>
+        <p className="talk__who">
+          <Bi text={group.label} tone="compact" row />
+        </p>
+        <h3 className="talk__ask">
+          <Bi text={file.title} tone="display" />
+        </h3>
+        {file.kind !== 'purr' && file.kind !== 'blink' && (
+          <div className="talk__stage">
+            {file.kind === 'skull' && <SkullExhibit />}
+            {file.kind === 'flip' && <FlipExhibit />}
+            {file.kind === 'folklore' && <FolkloreExhibit />}
+            {file.kind === 'network' && <NetworkExhibit />}
+          </div>
+        )}
+        {file.kind === 'purr' ? (
+          <PurrTalk observation={file.observation} />
+        ) : (
+          <>
+            {file.kind !== 'folklore' && (
+              <p className="talk__say">
+                <Bi text={file.observation} rich />
+              </p>
+            )}
+            {file.catNote && (
+              <p className="talk__note">
+                <Bi text={file.catNote} />
+              </p>
+            )}
+            {others.length > 0 && (
+              <div className="talk__more">
+                {others.map((id) => (
+                  <button key={id} type="button" className="arch-btn" onClick={() => onAsk(id)}>
+                    <Bi text={ui.talkAsk} tone="compact" />
+                    <span aria-hidden="true"> · </span>
+                    <Bi text={archiveMap[id].title} tone="compact" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        {file.kind !== 'purr' && file.kind !== 'blink' && file.kind !== 'flip' && file.kind !== 'network' && file.kind !== 'folklore' && (
+          <p className="talk__src">
+            <Bi text={ui.sources} tone="compact" row />
+            {file.sources.map((id) => (
+              <a key={id} href={`#source-${id}`}>
+                {id}
+              </a>
+            ))}
+          </p>
+        )}
+      </article>
+    </div>
+  )
+}
 
-function PurrExhibit() {
-  const reduced = useReducedMotion()
-  const { enable, playPurr, stop } = useSound()
-  const [mode, setMode] = useState<'idle' | 'wave' | 'listen'>('idle')
-  const [note, setNote] = useState<'idle' | 'synth' | 'unavailable'>('idle')
-  const [asked, setAsked] = useState(false)
+const purrMp3 = './audio/cat-purr.mp3'
+const purrOgg = './audio/cat-purr.ogg'
+
+function splitLastParagraph(text: ArchiveFile['observation']) {
+  const cut = (value: string) => {
+    const at = value.lastIndexOf('\n\n')
+    if (at < 0) return { lead: value, last: '' }
+    return { lead: value.slice(0, at), last: value.slice(at + 2) }
+  }
+  const zh = cut(text.zh)
+  const en = cut(text.en)
+  return {
+    lead: { zh: zh.lead, en: en.lead },
+    last: { zh: zh.last, en: en.last },
+  }
+}
+
+function PurrTalk({ observation }: { observation: ArchiveFile['observation'] }) {
+  const { lead, last } = splitLastParagraph(observation)
+  return (
+    <>
+      <p className="talk__say">
+        <Bi text={lead} rich />
+      </p>
+      <PurrPlayer />
+      {last && (
+        <p className="talk__say talk__say--after">
+          <Bi text={last} rich />
+        </p>
+      )}
+    </>
+  )
+}
+
+function PurrPlayer() {
+  const { t } = useLocale()
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    let timer = 0
-    const api = {
-      arm(ms: number, fn: () => void) {
-        window.clearTimeout(timer)
-        timer = window.setTimeout(fn, ms)
-      },
-      clear() {
-        window.clearTimeout(timer)
-      },
-    }
-    purrTimer = api
+    const audio = audioRef.current
     return () => {
-      api.clear()
-      stop()
-      purrTimer = null
+      audio?.pause()
     }
-  }, [stop])
+  }, [])
 
-  const onWave = () => {
-    purrTimer?.clear()
-    stop()
-    setMode('wave')
-    setNote('synth')
-  }
-
-  const onListen = async () => {
-    purrTimer?.clear()
-    const ok = await enable()
-    setAsked(true)
-    if (!ok) {
-      setMode('wave')
-      setNote('unavailable')
+  const toggle = async () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (playing) {
+      audio.pause()
+      audio.currentTime = 0
+      setPlaying(false)
       return
     }
-    setMode('listen')
-    setNote('synth')
-    playPurr(6)
-    purrTimer?.arm(6000, () => setMode('wave'))
+    try {
+      audio.currentTime = 0
+      await audio.play()
+      setPlaying(true)
+      setFailed(false)
+    } catch {
+      setFailed(true)
+      setPlaying(false)
+    }
   }
-
-  const onStop = () => {
-    purrTimer?.clear()
-    stop()
-    setMode('wave')
-  }
-
-  const moving = mode !== 'idle' && !reduced
 
   return (
-    <div className={`purr${mode === 'listen' && !reduced ? ' is-live' : ''}`}>
-      <svg className={`purr__wave${moving ? ' is-on' : ''}`} viewBox="0 0 360 80" aria-hidden="true">
-        <path d={WAVE} fill="none" stroke="#27387f" strokeWidth="2" />
-      </svg>
-      <p className="purr__cap">
-        <Bi text={note === 'synth' ? ui.purrSynth : note === 'unavailable' ? ui.purrUnavailable : ui.purrIdle} tone="compact" />
+    <div className="purr-play">
+      <audio
+        ref={audioRef}
+        preload="auto"
+        onEnded={() => setPlaying(false)}
+        onError={() => {
+          setFailed(true)
+          setPlaying(false)
+        }}
+      >
+        <source src={purrMp3} type="audio/mpeg" />
+        <source src={purrOgg} type="audio/ogg" />
+      </audio>
+      <button
+        type="button"
+        className="purr-card"
+        aria-pressed={playing}
+        aria-label={t(ui.purrListen)}
+        onClick={() => void toggle()}
+      >
+        <PurrVoiceprint live={playing} />
+      </button>
+      <p className="purr-card__label">
+        <Bi text={ui.purrListen} tone="compact" />
       </p>
-      <div className="arch-actions">
-        <button type="button" className="arch-btn" onClick={() => void onListen()}>
-          <Bi text={ui.listenPurr} tone="compact" />
-        </button>
-        <button type="button" className="arch-btn" onClick={onWave}>
-          <Bi text={ui.waveOnly} tone="compact" />
-        </button>
-        {mode === 'listen' && (
-          <button type="button" className="arch-btn" onClick={onStop}>
-            <Bi text={ui.stop} tone="compact" />
-          </button>
-        )}
-      </div>
-      {asked && (
-        <p className="arch-reveal" role="status">
-          <Bi text={ui.purrAsk} />
+      {failed && (
+        <p className="purr__cap" role="status">
+          <Bi text={ui.purrPlayFail} tone="compact" />
         </p>
       )}
     </div>
   )
 }
-
-let purrTimer: { arm: (ms: number, fn: () => void) => void; clear: () => void } | null = null
 
 function SkullExhibit() {
   const [view, setView] = useState<'pair' | 'section' | 'life'>('pair')
@@ -279,7 +362,18 @@ function SkullExhibit() {
       )}
       <p className="purr__cap">
         <Bi text={view === 'section' ? ui.skullSection : ui.skullOutline} tone="compact" />
+        {view === 'section' && (
+          <>
+            {' · '}
+            <Bi text={ui.skullCavity} tone="compact" />
+          </>
+        )}
       </p>
+      {view === 'life' && (
+        <p className="arch-reveal">
+          <Bi text={copy.archive.skullFind} />
+        </p>
+      )}
       <div className="arch-actions">
         <button type="button" className="arch-btn" aria-pressed={view === 'section'} onClick={() => setView(view === 'section' ? 'pair' : 'section')}>
           <Bi text={ui.skullMeasure} tone="compact" />
@@ -307,68 +401,6 @@ function SkullHead({ name, wide }: { name: { zh: string; en: string }; wide: boo
   )
 }
 
-function BlinkExhibit() {
-  const reduced = useReducedMotion()
-  const [playing, setPlaying] = useState(false)
-  const [done, setDone] = useState(false)
-  const [frame, setFrame] = useState<'open' | 'half'>('open')
-
-  useEffect(() => {
-    if (!playing) return
-    const t = window.setTimeout(() => {
-      setPlaying(false)
-      setDone(true)
-    }, 1800)
-    return () => window.clearTimeout(t)
-  }, [playing])
-
-  return (
-    <div className="blink">
-      <div className="blink__you" aria-hidden="true">
-        <span className={`visitor-eye${playing ? ' is-play' : ''}${frame === 'half' ? ' is-half' : ''}`} />
-        <span className={`visitor-eye${playing ? ' is-play' : ''}${frame === 'half' ? ' is-half' : ''}`} />
-      </div>
-      <svg viewBox="0 0 120 110" className={`blink__cat${playing ? ' is-play' : ''}${frame === 'half' ? ' is-half' : ''}`} aria-hidden="true">
-        <path d={catDefinition.body.path} fill="#27387f" />
-        <ellipse className="cat-eye" cx="41" cy="43" rx="3.2" ry="5" fill="#e7bd42" />
-        <ellipse className="cat-eye" cx="59" cy="43" rx="3.2" ry="5" fill="#e7bd42" />
-      </svg>
-      <div className="arch-actions">
-        {reduced ? (
-          <>
-            <button type="button" className="arch-btn" aria-pressed={frame === 'open'} onClick={() => setFrame('open')}>
-              <Bi text={ui.eyesOpen} tone="compact" />
-            </button>
-            <button type="button" className="arch-btn" aria-pressed={frame === 'half'} onClick={() => setFrame('half')}>
-              <Bi text={ui.eyesHalf} tone="compact" />
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="arch-btn"
-            onClick={() => {
-              setDone(false)
-              setPlaying(false)
-              window.requestAnimationFrame(() => setPlaying(true))
-            }}
-          >
-            <Bi text={ui.slowBlink} tone="compact" />
-          </button>
-        )}
-      </div>
-      {(done || (reduced && frame === 'half')) && (
-        <p className="arch-reveal" role="status">
-          <Bi text={ui.blinkBack} />
-          <span className="arch-reveal__tag">
-            <Bi text={ui.blinkDemo} tone="compact" />
-          </span>
-        </p>
-      )}
-    </div>
-  )
-}
-
 function FlipExhibit() {
   return (
     <div className="flips">
@@ -393,6 +425,8 @@ function FlipCard({ card }: { card: (typeof flipCards)[number] }) {
               <Bi text={card.confession} />
             </p>
             <p className="flip__hint">
+              <Bi text={ui.flipHint} tone="compact" />
+              {' · '}
               <Bi text={card.hint} tone="compact" />
             </p>
           </>
@@ -415,30 +449,41 @@ function FlipCard({ card }: { card: (typeof flipCards)[number] }) {
 }
 
 function FolkloreExhibit() {
+  const { t } = useLocale()
   const [page, setPage] = useState(0)
+  const [swapped, setSwapped] = useState(false)
   const current = folklorePages[page]
   return (
     <div className="folk">
-      <div className="folk__stage" aria-hidden="true">
-        <div className={`folk__sheet folk__sheet--${current.id}`}>
+      <figure className={`folk__stage folk__stage--${current.id}`}>
+        <img src={current.photo} alt={t(current.record)} />
+        <figcaption className="folk__place">
           <Bi text={current.place} tone="compact" />
-        </div>
-        <svg viewBox="30 20 50 70" className="folk__cat">
-          <path d={catDefinition.body.path} fill="#27387f" />
-        </svg>
-        <div className="folk__sheet folk__sheet--ghost" />
-      </div>
+        </figcaption>
+      </figure>
       <p className="purr__cap">
-        <Bi text={ui.folkScene} tone="compact" />
+        <Bi text={current.record} tone="compact" />
       </p>
       <p className="folk__body">
         <Bi text={current.body} rich />
       </p>
       <div className="arch-actions">
-        <button type="button" className="arch-btn" onClick={() => setPage((p) => (p === 0 ? 1 : 0))}>
+        <button
+          type="button"
+          className="arch-btn"
+          onClick={() => {
+            setPage((p) => (p === 0 ? 1 : 0))
+            setSwapped(true)
+          }}
+        >
           <Bi text={ui.folkSwap} tone="compact" />
         </button>
       </div>
+      {swapped && (
+        <p className="arch-reveal" role="status">
+          <Bi text={copy.archive.files.folklore.observation} />
+        </p>
+      )}
     </div>
   )
 }
@@ -459,12 +504,18 @@ function NetworkExhibit() {
   return (
     <div className="net">
       <p className="net__legend">
+        <Bi text={copy.archive.netTitle} tone="compact" />
+        {' · '}
+        <Bi text={copy.archive.netCenter} tone="compact" />
+      </p>
+      <p className="net__legend">
         <span className="net__key"><i /><Bi text={ui.netResources} tone="compact" row /></span>
         <span className="net__key"><i /><Bi text={ui.netCare} tone="compact" row /></span>
         <span className="net__key"><i /><Bi text={ui.netRules} tone="compact" row /></span>
         <span className="net__key"><i /><Bi text={ui.netAttention} tone="compact" row /></span>
         <Bi text={ui.netTagNote} tone="compact" />
       </p>
+      <div className="net__stage">
       <svg className="net__map" viewBox="0 0 520 430">
         {cityNodes.map((n) => (
           <line
@@ -477,7 +528,6 @@ function NetworkExhibit() {
           />
         ))}
         {step >= 3 && <line x1="260" y1="386" x2="430" y2="332" className="is-on" />}
-        <path d={catDefinition.body.path} transform="translate(222 176) scale(0.72)" fill="#27387f" />
         {cityNodes.map((n) => (
           <g key={n.id} transform={`translate(${n.x} ${n.y})`}>
             <circle r="7" className={selected === n.id ? 'is-on' : ''} />
@@ -487,6 +537,10 @@ function NetworkExhibit() {
           </g>
         ))}
       </svg>
+      <div className="net__cat" aria-hidden="true">
+        <LabCat id="snow" follow={false} decorative />
+      </div>
+      </div>
       <div className="net__buttons">
         {cityNodes.map((n) => (
           <button
@@ -504,7 +558,7 @@ function NetworkExhibit() {
         <Bi text={node.rel} tone="compact" />
       </p>
       <p className="net__text">
-        <Bi text={node.text} />
+        <Bi text={node.text} rich />
       </p>
       <div className="arch-actions">
         {step === 0 ? (
@@ -526,13 +580,23 @@ function NetworkExhibit() {
         </button>
       </div>
       {step > 0 && (
-        <ol className="net__steps">
-          {bowlSteps.slice(0, step).map((s) => (
-            <li key={s.id}>
-              <Bi text={s.label} tone="compact" />
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="purr__cap">
+            <Bi text={copy.archive.netCase} tone="compact" />
+          </p>
+          <ol className="net__steps">
+            {bowlSteps.slice(0, step).map((s) => (
+              <li key={s.id}>
+                <Bi text={s.label} tone="compact" />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {step >= 3 && (
+        <p className="arch-reveal">
+          <Bi text={copy.archive.netEnd} />
+        </p>
       )}
     </div>
   )

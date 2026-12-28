@@ -3,7 +3,7 @@ import { copy } from '../copy'
 import { useLocale } from '../i18n/locale'
 import { ui } from '../i18n/ui'
 
-// 将正文中的 〔R03〕 / 〔R07、R10、R11〕 渲染为指向页尾来源索引的可点击入口。
+// 将正文中的 〔R01〕 / 〔R05、R08、R09〕 渲染为指向页尾来源索引的可点击入口。
 const REF_RE = /〔([^〕]+)〕/g
 
 export function RichText({ text }: { text: string }) {

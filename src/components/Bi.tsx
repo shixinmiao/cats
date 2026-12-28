@@ -18,7 +18,11 @@ export function Bi({
   const { lang } = useLocale()
   const value = text[lang]
   return (
-    <span className={className || undefined} lang={lang === 'zh' ? 'zh-Hans' : 'en'}>
+    <span
+      className={className || undefined}
+      lang={lang === 'zh' ? 'zh-Hans' : 'en'}
+      style={value.includes('\n') ? { whiteSpace: 'pre-line' } : undefined}
+    >
       {rich ? <RichText text={value} /> : value}
     </span>
   )

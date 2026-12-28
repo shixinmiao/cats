@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy'
-import { questions, quizIntro, settle, optionById, type QuizOption, type QuizResult } from '../data/quiz'
-import { catDefinition } from '../data/catAvatar'
+import { questions, quizIntro, settle, optionById, levelCards, type QuizResult } from '../data/quiz'
 import { useLocale } from '../i18n/locale'
 import { ui } from '../i18n/ui'
-import { joinBi, type Lang } from '../i18n/text'
+import { fillBi } from '../i18n/text'
 import { Bi } from './Bi'
+import { useReducedMotion } from '../hooks/useReducedMotion'
 import { clearQuiz, loadQuiz, saveQuiz, type QuizPhase } from '../quiz/session'
-import { renderObservationPng, shareLink } from '../quiz/exportPng'
+import { shareLink } from '../quiz/exportPng'
 import './QuizDesk.css'
 
 export function QuizDesk() {
@@ -86,13 +86,22 @@ export function QuizDesk() {
         {phase === 'scene' && question && (
           <article className="scene">
             <h3 id="quiz-heading" tabIndex={-1} className="scene__title">
-              <span className="scene__time">{question.time}</span>
+              <span className="scene__time">
+                {question.time}
+                {' · '}
+                <Bi text={fillBi(copy.quiz.progress, { n: index + 1 })} tone="compact" row />
+              </span>
               <Bi text={question.scene} tone="display" />
             </h3>
-            <SceneArt questionId={question.id} option={chosen} />
+            <SceneArt questionId={question.id} />
             {chosen && (
               <p className="scene__receipt" role="status">
-                <Bi text={joinBi([chosen.visual, chosen.receipt], copy.quiz.sceneJoin)} />
+                <Bi text={chosen.receipt} />
+              </p>
+            )}
+            {!chosen && (
+              <p className="scene__hint">
+                <Bi text={copy.quiz.needChoice} tone="compact" />
               </p>
             )}
             <fieldset className="scene__choices">
@@ -129,52 +138,21 @@ export function QuizDesk() {
   )
 }
 
-function SceneArt({ questionId, option }: { questionId: string; option?: QuizOption }) {
-  const id = option?.id ?? ''
-  return (
-    <div className={`scene-art scene-art--${questionId} scene-art--${id || 'none'}`} aria-hidden="true">
-      {questionId === 'q1' && (
-        <>
-          <i className="art-sweater" />
-          <i className="art-hanger" />
-          <i className="art-clock" />
-        </>
-      )}
-      {questionId === 'q2' && (
-        <>
-          <i className="art-frame" />
-          <i className="art-badge" />
-        </>
-      )}
-      {questionId === 'q3' && (
-        <>
-          <i className="art-box" />
-          <i className="art-tag" />
-        </>
-      )}
-      {questionId === 'q4' && (
-        <>
-          <i className="art-cup" />
-          <i className="art-dish" />
-        </>
-      )}
-      {questionId === 'q5' && (
-        <>
-          <i className="art-mail" />
-          <i className="art-arc" />
-          <i className="art-diary" />
-        </>
-      )}
-      <CatMark />
-    </div>
-  )
+const SCENE_IMAGE: Record<string, string> = {
+  q1: './scenes/01.jpg',
+  q2: './scenes/02.jpg',
+  q3: './scenes/03.jpg',
+  q4: './scenes/04.jpg',
+  q5: './scenes/05.jpg',
 }
 
-function CatMark() {
+function SceneArt({ questionId }: { questionId: string }) {
+  const src = SCENE_IMAGE[questionId]
+  if (!src) return null
   return (
-    <svg className="art-cat" viewBox="10 8 82 82">
-      <path d={catDefinition.body.path} fill="#27387f" />
-    </svg>
+    <div className="scene-art">
+      <img src={src} alt="" />
+    </div>
   )
 }
 
@@ -185,65 +163,72 @@ function ResultView({
   result: QuizResult
   onRetry: () => void
 }) {
-  const [blob, setBlob] = useState<Blob | null>(null)
-  const [busy, setBusy] = useState(true)
-  const [failed, setFailed] = useState(false)
+  const [flipped, setFlipped] = useState(false)
   const [preview, setPreview] = useState('')
   const [copyNote, setCopyNote] = useState('')
   const [manualUrl, setManualUrl] = useState('')
+  const [shareNote, setShareNote] = useState('')
   const { lang, t } = useLocale()
-  const seq = useRef(0)
-
-  const make = async (language: Lang) => {
-    const token = ++seq.current
-    setBusy(true)
-    setFailed(false)
-    try {
-      const next = await renderObservationPng(result, language)
-      if (token === seq.current) setBlob(next)
-    } catch {
-      if (token === seq.current) setFailed(true)
-    } finally {
-      if (token === seq.current) setBusy(false)
-    }
-  }
+  const reduced = useReducedMotion()
+  const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+  const faces = levelCards[result.level.id]
+  const face = flipped ? faces.back : faces.front
+  const fileName = `cats-${result.level.id}-${flipped ? 'back' : 'front'}.jpg`
 
   useEffect(() => {
-    void make(lang)
+    setFlipped(false)
+  }, [result.level.id])
+
+  useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview)
     }
-    // 进入结果时预生成，便于同一次点击里分享；切换语言后重绘卡片
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result.optionId, result.total, lang])
+  }, [preview])
 
-  const download = () => {
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'cats-observation.png'
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+  const takeBlob = async () => {
+    const res = await fetch(face)
+    if (!res.ok) throw new Error('card')
+    return res.blob()
+  }
+
+  const download = async () => {
+    try {
+      const blob = await takeBlob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      a.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+    } catch {
+      setShareNote(t(ui.cardFailed))
+    }
   }
 
   const share = async () => {
-    if (!blob) return
-    const file = new File([blob], 'cats-observation.png', { type: 'image/png' })
-    const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean }
-    if (nav.canShare?.({ files: [file] }) && navigator.share) {
-      try {
-        await navigator.share({ files: [file], title: t(result.level.name) })
-        return
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
+    try {
+      const blob = await takeBlob()
+      const file = new File([blob], fileName, { type: blob.type || 'image/jpeg' })
+      const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean }
+      const title = t(ui.shareTitle)
+      const text = t(fillBi(ui.shareText, { title: result.level.name[lang] }))
+      if (nav.canShare?.({ files: [file] }) && navigator.share) {
+        try {
+          await navigator.share({ files: [file], title, text })
+          return
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return
+        }
       }
+      const url = URL.createObjectURL(blob)
+      setShareNote(t(ui.shareUnavailable))
+      setPreview((old) => {
+        if (old) URL.revokeObjectURL(old)
+        return url
+      })
+    } catch {
+      setShareNote(t(ui.cardFailed))
     }
-    const url = URL.createObjectURL(blob)
-    setPreview((old) => {
-      if (old) URL.revokeObjectURL(old)
-      return url
-    })
   }
 
   const copy = async () => {
@@ -260,40 +245,30 @@ function ResultView({
 
   return (
     <article className="result">
-      <div className="result__card">
-        <p className="result__kicker en">
-          CATS · <Bi text={ui.observationRecord} tone="compact" row />
-        </p>
-        <h3 id="quiz-heading" tabIndex={-1} className="result__name">
-          <Bi text={result.level.name} tone="display" />
-        </h3>
-        <p className="result__index">
-          <strong>{result.index}/100</strong>
-          <Bi text={ui.indexLabel} tone="compact" row />
-        </p>
-        <ResultArt variant={result.level.variant} />
-        <p className="result__body">
-          <Bi text={result.level.body} />
-        </p>
-        <p className="result__ev-label">
-          <Bi text={ui.evidenceLabel} tone="compact" />
-        </p>
-        <p className="result__ev">
-          <Bi text={result.evidence} />
-        </p>
-        <p className="result__sign">
-          <Bi text={ui.recorder} tone="compact" />
-        </p>
-        <p className="result__fine">
-          <Bi text={ui.amusement} tone="compact" />
-        </p>
-      </div>
+      <h3 id="quiz-heading" tabIndex={-1} className="visually-hidden">
+        <Bi text={result.level.name} />
+      </h3>
+      <button
+        type="button"
+        className={`obs-card${flipped ? ' is-flipped' : ''}${reduced ? ' is-reduced' : ''}`}
+        aria-pressed={flipped}
+        aria-label={`${t(result.level.name)}。${t(ui.flipCard)}`}
+        onClick={() => setFlipped((v) => !v)}
+      >
+        <span className="obs-card__inner">
+          <img src={faces.front} alt="" className="obs-card__face obs-card__face--front" />
+          <img src={faces.back} alt="" className="obs-card__face obs-card__face--back" />
+        </span>
+      </button>
+      <p className="obs-card__hint">
+        <Bi text={ui.flipCard} tone="compact" align="center" />
+      </p>
 
       <div className="quiz__nav">
-        <button type="button" className="quiz-btn" onClick={download} disabled={!blob || busy}>
-          <Bi text={busy ? ui.makingCard : ui.saveCard} tone="compact" align="center" />
+        <button type="button" className="quiz-btn" onClick={() => void download()}>
+          <Bi text={ui.saveCard} tone="compact" align="center" />
         </button>
-        <button type="button" className="quiz-btn" onClick={() => void share()} disabled={!blob || busy}>
+        <button type="button" className="quiz-btn" onClick={() => void share()}>
           <Bi text={ui.share} tone="compact" align="center" />
         </button>
         <button type="button" className="quiz-btn quiz-btn--ghost" onClick={() => void copy()}>
@@ -303,14 +278,7 @@ function ResultView({
           <Bi text={ui.retryQuiz} tone="compact" align="center" />
         </button>
       </div>
-      {failed && (
-        <p role="status">
-          <Bi text={ui.cardFailed} />
-          <button type="button" className="quiz-btn" onClick={() => void make(lang)}>
-            <Bi text={ui.retry} tone="compact" align="center" />
-          </button>
-        </p>
-      )}
+      {shareNote && <p role="status">{shareNote}</p>}
       {copyNote && <p role="status">{copyNote}</p>}
       {manualUrl && (
         <p>
@@ -320,27 +288,25 @@ function ResultView({
       )}
       {preview && (
         <figure className="result__preview">
+          <p className="result__preview-title">
+            <Bi text={ui.previewTitle} tone="compact" />
+          </p>
           <img src={preview} alt={t(ui.cardAlt)} />
           <figcaption>
-            <Bi text={ui.holdSave} tone="compact" />
+            <Bi text={coarse ? ui.holdSave : ui.rightClickSave} tone="compact" />
           </figcaption>
+          <button
+            type="button"
+            className="quiz-btn quiz-btn--ghost"
+            onClick={() => {
+              URL.revokeObjectURL(preview)
+              setPreview('')
+            }}
+          >
+            <Bi text={ui.closePreview} tone="compact" align="center" />
+          </button>
         </figure>
       )}
     </article>
-  )
-}
-
-function ResultArt({ variant }: { variant: QuizResult['level']['variant'] }) {
-  return (
-    <div className={`result-art result-art--${variant}`} aria-hidden="true">
-      {variant === 'ears' && <i className="result-box" />}
-      {variant === 'paw' && <i className="result-sill" />}
-      {variant === 'chair' && <i className="result-chair" />}
-      {variant === 'spoon' && <i className="result-spoon" />}
-      {variant === 'stamp' && <i className="result-stamp">{copy.stamp}</i>}
-      <svg viewBox="10 8 82 82" className="result-cat">
-        <path d={catDefinition.body.path} fill="#27387f" />
-      </svg>
-    </div>
   )
 }

@@ -77,7 +77,7 @@ export function TopNav({ active }: { active: string }) {
             aria-expanded={menuOpen}
             aria-label={t(ui.openMenu)}
           >
-            <Bi text={ui.menu} tone="compact" align="center" />
+            <Bi text={menuOpen ? ui.closeMenu : ui.menu} tone="compact" align="center" />
           </button>
         </div>
       </div>

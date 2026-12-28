@@ -1,0 +1,16 @@
+.labcat {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.labcat__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labcat__eye {
+    transform: none !important;
+  }
+}

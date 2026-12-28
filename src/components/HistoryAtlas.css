@@ -29,7 +29,7 @@
 }
 
 .atlas__stage {
-  min-height: 88vh;
+  min-height: 0;
   display: grid;
   place-items: center;
   padding: 8px 2vw 12px;
@@ -38,23 +38,18 @@
   width: min(720px, calc(100% - 48px));
   margin: 12px auto 0;
 }
-
-/* ---- 左：节点 ---- */
-.atlas__nodes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 56px;
+.atlas__hint {
+  margin: 0 0 18px;
+  color: var(--blue-soft);
+  font-size: 14px;
+  text-align: center;
 }
 
 .atlas-node {
   position: relative;
   padding-left: 28px;
   border-left: 2px solid rgba(39, 56, 127, 0.15);
-  opacity: 0.5;
-  transition: opacity var(--dur-slow) var(--ease);
+  opacity: 1;
 }
 .atlas-node::before {
   content: '';
@@ -77,19 +72,12 @@
 }
 
 .atlas-node__time {
-  background: transparent;
-  border: none;
-  padding: 0;
+  margin: 0;
   color: var(--blue);
   font-family: 'Alexandria', 'Microsoft YaHei', sans-serif;
   font-weight: 700;
   letter-spacing: 0.04em;
   font-size: 15px;
-  cursor: pointer;
-  border-bottom: 1px dashed transparent;
-}
-.atlas-node__time:hover {
-  border-bottom-color: var(--blue);
 }
 
 .atlas-node__title {
@@ -148,12 +136,6 @@
 
 @media (max-width: 860px) {
   .atlas__stage {
-    min-height: 58vh;
-  }
-  .atlas__nodes {
-    gap: 48px;
-  }
-  .atlas-node {
-    opacity: 1;
+    min-height: 0;
   }
 }

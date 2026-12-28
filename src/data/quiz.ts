@@ -8,7 +8,7 @@ export interface QuizOption {
   action: Bi
   score: 0 | 1 | 2
   /** 场景里变化的那一个细节 */
-  visual: Bi
+  visual?: Bi
   /** 一行回执 */
   receipt: Bi
 }
@@ -17,7 +17,7 @@ export interface QuizQuestion {
   id: string
   time: string
   scene: Bi
-  dimension: Bi
+  dimension?: Bi
   options: QuizOption[]
 }
 
@@ -40,7 +40,6 @@ export const questions: QuizQuestion[] = [
     id: 'q1',
     time: q.q1.time,
     scene: q.q1.scene,
-    dimension: q.q1.dimension,
     options: [
       { id: 'q1a', score: 1, ...q.q1.q1a },
       { id: 'q1b', score: 0, ...q.q1.q1b },
@@ -51,7 +50,6 @@ export const questions: QuizQuestion[] = [
     id: 'q2',
     time: q.q2.time,
     scene: q.q2.scene,
-    dimension: q.q2.dimension,
     options: [
       { id: 'q2a', score: 0, ...q.q2.q2a },
       { id: 'q2b', score: 1, ...q.q2.q2b },
@@ -62,7 +60,6 @@ export const questions: QuizQuestion[] = [
     id: 'q3',
     time: q.q3.time,
     scene: q.q3.scene,
-    dimension: q.q3.dimension,
     options: [
       { id: 'q3a', score: 2, ...q.q3.q3a },
       { id: 'q3b', score: 0, ...q.q3.q3b },
@@ -73,7 +70,6 @@ export const questions: QuizQuestion[] = [
     id: 'q4',
     time: q.q4.time,
     scene: q.q4.scene,
-    dimension: q.q4.dimension,
     options: [
       { id: 'q4a', score: 1, ...q.q4.q4a },
       { id: 'q4b', score: 2, ...q.q4.q4b },
@@ -84,7 +80,6 @@ export const questions: QuizQuestion[] = [
     id: 'q5',
     time: q.q5.time,
     scene: q.q5.scene,
-    dimension: q.q5.dimension,
     options: [
       { id: 'q5a', score: 1, ...q.q5.q5a },
       { id: 'q5b', score: 2, ...q.q5.q5b },
@@ -100,6 +95,14 @@ export const levels: Level[] = [
   { id: 'l4', min: 7, max: 8, variant: 'spoon', ...q.levels.l4 },
   { id: 'l5', min: 9, max: 10, variant: 'stamp', ...q.levels.l5 },
 ]
+
+export const levelCards: Record<Level['id'], { front: string; back: string }> = {
+  l1: { front: './cards/01.jpg', back: './cards/02.jpg' },
+  l2: { front: './cards/03.jpg', back: './cards/04.jpg' },
+  l3: { front: './cards/05.jpg', back: './cards/06.jpg' },
+  l4: { front: './cards/07.jpg', back: './cards/08.jpg' },
+  l5: { front: './cards/09.jpg', back: './cards/10.jpg' },
+}
 
 export interface QuizResult {
   total: number
@@ -134,8 +137,8 @@ export function settle(answers: Record<string, string>): QuizResult | null {
     index: 10 * total,
     level,
     evidence: {
-      zh: `${best.opt.action.zh}${q.evidenceJoin.zh}${best.opt.receipt.zh}`,
-      en: `${best.opt.action.en}${q.evidenceJoin.en}${best.opt.receipt.en}`,
+      zh: `${best.opt.action.zh}${best.opt.receipt.zh}`,
+      en: `${best.opt.action.en} ${best.opt.receipt.en}`,
     },
     questionId: best.q.id,
     optionId: best.opt.id,

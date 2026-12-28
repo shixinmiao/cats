@@ -8,7 +8,7 @@ export interface Bi {
 }
 
 export interface Source {
-  id: string // 如 "R03"
+  id: string // 如 "R01"
   title: Bi
   author?: Bi // 作者或机构
   year?: string
@@ -19,7 +19,7 @@ export interface Source {
 export interface Manifesto {
   claim: Bi // 猫方宣言（上屏）
   note: Bi // 观察员记录（上屏），可含 〔Rxx〕
-  media: Bi // 画面／声音 描述
+  media?: Bi // 画面／声音 描述
 }
 
 export interface EntryCard {
